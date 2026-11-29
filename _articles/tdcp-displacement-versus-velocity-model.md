@@ -5,7 +5,7 @@ date: 2026-10-23
 category: "GNSS 定位算法"
 author: "Andy"
 summary: "从同一份 TDCP 观测出发，区分端点位移、等价的区间平均速度参数化和单点距离率近似，说明它们在运动假设、初始位置敏感性与误差上的真正差异。"
-published: false
+published: true
 ---
 
 TDCP（Time-Differenced Carrier Phase）利用同一卫星相邻历元的载波相位差消除连续跟踪弧内的常数整周模糊度，可估计短时间内的高精度运动增量。
