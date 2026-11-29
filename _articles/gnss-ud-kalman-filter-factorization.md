@@ -5,14 +5,14 @@ date: 2026-11-29
 category: "GNSS 定位算法"
 author: "Andy"
 summary: "从 P=UDU^T 的协方差分解出发，推导 Bierman 标量观测更新与 Agee–Turner 正 rank-one 注入，说明 GNSS CV 噪声的秩、ENU/ECEF 旋转，以及动态删除状态时的边缘化补偿。"
-published: false
+published: true
 ---
 
 GNSS 滤波器常被写成两步：预测时用 $P^-=FP^+F^T+Q$ 传播协方差，观测时用卡尔曼增益修正状态与 $P$。在双精度、小状态量的离线程序中，直接维护完整 $P$ 很方便；但对嵌入式 GNSS 来说，单精度、长期递推、状态规模变化，以及过程噪声量级相差悬殊，都会让数值稳定性变得重要。
 
 UD 滤波（UD Kalman Filter，UD-KF）并没有改变线性高斯卡尔曼滤波的估计结果。它将协方差保存成单位上三角矩阵和对角矩阵的乘积，并围绕因子来组织预测与观测更新。理解 UD 的关键不只是记住一组递推公式，还要明白每个因子如何贡献真实协方差，以及过程噪声和动态状态操作如何映射到这些因子。
 
-下文统一采用 $P=UDU^T$、$U$ 为单位上三角、状态索引从 0 开始的约定。其他源码若采用 $P=U^TDU$ 或下三角分解，重构公式和循环方向都需要相应调整。
+下文统一采用 $P=UDU^T$、 $U$ 为单位上三角、状态索引从 0 开始的约定。其他源码若采用 $P=U^TDU$ 或下三角分解，重构公式和循环方向都需要相应调整。
 
 ## 1. UD 分解、紧凑存储与真实协方差
 
@@ -27,7 +27,7 @@ $$
 其中：
 
 - $U$ 为单位上三角矩阵；
-- $D=\operatorname{diag}(d_0,\ldots,d_{n-1})$；
+- $D=\mathrm{diag}(d_0,\ldots,d_{n-1})$；
 - $d_i\ge 0$ 时，重构的 $P$ 保持半正定；对于严格正定的 $P$，这种单位上三角 UD 分解唯一。
 
 UD 并不使各状态独立；状态之间的相关结构仍然保存在 $U$ 中。若 $P$ 仅半正定，零对角因子还需要由实现明确处理。
@@ -115,7 +115,7 @@ $$
 标量观测：
 
 $$
-z=hx+v,\qquad \operatorname{Var}(v)=r.
+z=hx+v,\qquad \mathrm{Var}(v)=r.
 $$
 
 新息方差：
@@ -151,8 +151,7 @@ $$
 常规展开的求和条件可写为：
 
 $$
-\kappa_{sum}
-=
+\kappa_{sum} =
 \frac{\sum_k|a_k|}{|\sum_ka_k|}.
 $$
 
@@ -223,7 +222,7 @@ Bierman 标量序贯更新不等于“可以把任何向量观测直接拆成互
 $$
 \widetilde z=L^{-1}z,\qquad
 \widetilde H=L^{-1}H,\qquad
-\operatorname{Cov}(L^{-1}v)=I.
+\mathrm{Cov}(L^{-1}v)=I.
 $$
 
 此后可以对各行使用标量 UD 更新。在**线性、高斯、精确算术**且白化一致的条件下，批量更新和标量序贯更新等价，结果不应依赖观测顺序。若仅因“多星座共用钟差”便认定伪距观测噪声相关，或直接丢弃 $R$ 的非对角项，都会把状态耦合与测量噪声相关性混淆。
@@ -293,7 +292,7 @@ $$
 所有列都是同一个向量 $a$ 的倍数，因此：
 
 $$
-\operatorname{rank}(aa^T)=1\qquad(a\ne0).
+\mathrm{rank}(aa^T)=1\qquad(a\ne0).
 $$
 
 即使 $aa^T$ 的全部元素都非零，其秩仍为 1。rank-one 描述的是新增随机方向的数量，而不是被修改元素的数量。
@@ -301,13 +300,13 @@ $$
 若一个标量噪声 $w$ 通过向量 $a$ 作用于状态：
 
 $$
-\delta x=aw,\qquad \operatorname{Var}(w)=c,
+\delta x=aw,\qquad \mathrm{Var}(w)=c,
 $$
 
 则：
 
 $$
-\operatorname{Cov}(\delta x)=caa^T.
+\mathrm{Cov}(\delta x)=caa^T.
 $$
 
 所以一次 rank-one update 对应一个独立标量随机源。
@@ -323,7 +322,7 @@ $$
 且：
 
 $$
-Q_w=\operatorname{diag}(q_1,\ldots,q_m),
+Q_w=\mathrm{diag}(q_1,\ldots,q_m),
 $$
 
 令 $g_\ell$ 为 $G$ 的第 $\ell$ 列，则：
@@ -343,7 +342,7 @@ Q=U_qD_qU_q^T
 =\sum_i d_i^{(q)}u_i^{(q)}u_i^{(q)T}.
 $$
 
-理论上最少需要 $\operatorname{rank}(Q)$ 个非零、非负的 rank-one 项；实际调用次数还取决于是否保留物理独立噪声源、阈值和分解方法，不一定等于状态维数。
+理论上最少需要 $\mathrm{rank}(Q)$ 个非零、非负的 rank-one 项；实际调用次数还取决于是否保留物理独立噪声源、阈值和分解方法，不一定等于状态维数。
 
 前提是 $Q\succeq0$，且每一项的权重都必须非负；存在负特征值的“过程协方差”不能靠硬塞一个负 rank-one 项修复。不要先把 $Q$ 当作完整矩阵；优先从独立过程噪声方向出发构造：
 
@@ -415,12 +414,10 @@ $$
 \begin{bmatrix}
 \frac{\Delta t^3}{3}&\frac{\Delta t^2}{2}\\
 \frac{\Delta t^2}{2}&\Delta t
-\end{bmatrix}
-=
+\end{bmatrix} =
 \frac{\Delta t^3}{12}
 \begin{bmatrix}1\\0\end{bmatrix}
-\begin{bmatrix}1&0\end{bmatrix}
-+
+\begin{bmatrix}1&0\end{bmatrix} +
 \Delta t
 \begin{bmatrix}\frac{\Delta t}{2}\\1\end{bmatrix}
 \begin{bmatrix}\frac{\Delta t}{2}&1\end{bmatrix}.
@@ -437,7 +434,7 @@ GNSS 常在 ECEF 的 $X,Y,Z$ 坐标下存储状态，却希望给水平和垂直
 ### ENU 与 XYZ 的状态映射
 
 $$
-\Sigma_a^{enu}=\operatorname{diag}(q_E,q_N,q_U).
+\Sigma_a^{enu}=\mathrm{diag}(q_E,q_N,q_U).
 $$
 
 ENU 方向彼此独立，完整矩阵通常稀疏，rank-one 向量也很稀疏。
@@ -583,8 +580,7 @@ $$
 设直接压缩后得到 $\widetilde U,\widetilde D$，并定义：
 
 $$
-a=J_ru_r
-=
+a=J_ru_r =
 \begin{bmatrix}
 U_{0r}\\
 \vdots\\
@@ -599,8 +595,7 @@ $$
 
 $$
 \boxed{
-P_{\setminus r}
-=
+P_{\setminus r} =
 \widetilde U\widetilde D\widetilde U^T
 +d_raa^T
 }
@@ -669,7 +664,7 @@ U=
 0&0&1
 \end{bmatrix},
 \qquad
-D=\operatorname{diag}(d_0,d_1,d_2).
+D=\mathrm{diag}(d_0,d_1,d_2).
 $$
 
 删除状态 $r=1$ 后，正确的边缘协方差为：
@@ -702,7 +697,7 @@ $$
 
 因此只需对删除位置之前的状态执行一次 positive rank-one 补偿。
 
-这一结论依赖 $P=UDU^T$ 和单位上三角 $U$ 的约定。若代码维护的是 $P=U^TDU$、$LDL^T$ 或重排后的状态，受影响的方向必须重新推导，而不能直接照搬。
+这一结论依赖 $P=UDU^T$ 和单位上三角 $U$ 的约定。若代码维护的是 $P=U^TDU$、 $LDL^T$ 或重排后的状态，受影响的方向必须重新推导，而不能直接照搬。
 
 ## 7. 算法选择与工程回归
 
@@ -752,7 +747,7 @@ $$
 
 ## 8. 总结
 
-UD-KF 与普通协方差 KF 在理论上等价，但数值路径不同：$U,D$ 的每一列记录一个可分解的协方差方向；标量新息方差可以化成非负项求和；时间传播必须重新三角化并正确注入 PSD 的 $Q$。
+UD-KF 与普通协方差 KF 在理论上等价，但数值路径不同： $U,D$ 的每一列记录一个可分解的协方差方向；标量新息方差可以化成非负项求和；时间传播必须重新三角化并正确注入 PSD 的 $Q$。
 
 对 GNSS 工程而言，最容易产生隐蔽错误的地方不是单条递推公式，而是三种“看起来合理”的近似：把连续白噪声与区间常值随机加速度混用、把共享过程噪声或相关观测错误对角化、以及动态删除状态时仅压缩 UD 因子而不补回被删随机方向的影响。
 
