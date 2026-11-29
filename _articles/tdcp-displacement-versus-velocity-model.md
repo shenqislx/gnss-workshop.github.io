@@ -14,7 +14,7 @@ TDCP（Time-Differenced Carrier Phase）利用同一卫星相邻历元的载波�
 
 ## 1. 先分清三个经常混用的模型
 
-设历元为 $t_1,t_2$，$h=t_2-t_1>0$，接收机位移为 $\Delta\mathbf x=\mathbf x_2-\mathbf x_1$，区间平均速度为 $\bar{\mathbf v}=\Delta\mathbf x/h$。对卫星 $s$，记 $\rho_k^s(\mathbf x_k)$ 为对应历元的站星几何距离。
+设历元为 $t_1,t_2$， $h=t_2-t_1>0$，接收机位移为 $\Delta\mathbf x=\mathbf x_2-\mathbf x_1$，区间平均速度为 $\bar{\mathbf v}=\Delta\mathbf x/h$。对卫星 $s$，记 $\rho_k^s(\mathbf x_k)$ 为对应历元的站星几何距离。
 
 | 模型 | 使用同一份 TDCP 时的几何表达 | 核心区别 |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ y^s=\rho_2^s(\mathbf x_1+\Delta\mathbf x)
 -\rho_1^s(\mathbf x_1)+\Delta b+\eta^s,
 $$
 
-其中 $\Delta b$ 是**米单位**的接收机钟差增量，$\eta^s$ 包含差分后的噪声及残余模型误差。两端距离为
+其中 $\Delta b$ 是**米单位**的接收机钟差增量， $\eta^s$ 包含差分后的噪声及残余模型误差。两端距离为
 
 $$
 \rho_k^s(\mathbf x_k)
@@ -56,7 +56,7 @@ $$
 
 ## 3. 精确平均速度与位移模型完全等价
 
-令 $\bar{\mathbf v}=\Delta\mathbf x/h$、$\bar\beta=\Delta b/h$。将上一式整体除以真实时间间隔 $h$：
+令 $\bar{\mathbf v}=\Delta\mathbf x/h$、 $\bar\beta=\Delta b/h$。将上一式整体除以真实时间间隔 $h$：
 
 $$
 \frac{y^s}{h}
@@ -75,11 +75,11 @@ $$
 
 相同观测和改正、权重与先验也完成相应参数变换时，A、B 的最优解与统计信息完全一致。A 是“估计位移再求平均速度”，B 是“直接以平均速度为未知量”；**状态单位不同，不是两种不同精度的物理模型**。
 
-还要注意：$\bar{\mathbf v}$ 是 $[t_1,t_2]$ 的**区间平均速度**，不是 $t_2$ 时刻的瞬时速度。若要求输出终点瞬时速度，还需要运动学模型或其他观测信息。
+还要注意： $\bar{\mathbf v}$ 是 $[t_1,t_2]$ 的**区间平均速度**，不是 $t_2$ 时刻的瞬时速度。若要求输出终点瞬时速度，还需要运动学模型或其他观测信息。
 
 ## 4. 单点速度近似究竟损失了什么？
 
-设简化几何的 LOS 为 $\mathbf u(t)$，卫星与接收机速度分别为 $\mathbf v^s(t)$、$\mathbf v_r(t)$。精确的距离变化满足
+设简化几何的 LOS 为 $\mathbf u(t)$，卫星与接收机速度分别为 $\mathbf v^s(t)$、 $\mathbf v_r(t)$。精确的距离变化满足
 
 $$
 \rho_2-\rho_1
