@@ -1328,6 +1328,15 @@ a {
     overflow-y: hidden;
 }
 
+/* MathJax 3 uses mjx-container rather than the MathJax v2 .MathJax_Display wrapper.
+   Keep long display equations scrollable instead of clipping at narrow widths. */
+.article-prose mjx-container[display="true"] {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
 @media (max-width: 900px) {
     .site-header,
     .section-header,
