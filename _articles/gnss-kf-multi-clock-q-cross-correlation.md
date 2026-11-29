@@ -5,10 +5,10 @@ date: 2026-07-30
 category: "GNSS 定位算法"
 author: "Andy"
 summary: "从连续随机驱动推导 GNSS KF 的离散过程噪声，区分共享晶振的钟差相关性、物理失配的 PSD 对角 Q 与真正非 PSD 的错误 Q，并给出变换、实现和可复现验证方法。"
-published: false
+published: true
 ---
 
-> 草稿：多系统或多接收机状态下，钟差过程噪声经常被写成对角阵。这篇文章先把 CV 模型的 Q 怎么来的说清楚，再说明共享晶振带来的互相关为什么不能省，以及 Q 一旦失去正半定性，KF 会怎样坏掉。
+多系统或多接收机状态下，钟差过程噪声经常被写成对角阵。要判断这种近似是否合理，先要推导离散过程噪声，再识别共享晶振引入的相关性，最后确认协方差保持正半定。
 
 多系统 GNSS 滤波里，状态向量经常会挂上好几个接收机钟差：GPS 钟、Galileo 钟、BDS 钟，有时再加 GLONASS 频间偏差。工程实现里，最常见的偷懒写法是给每个钟差单独塞一个对角过程噪声：
 
@@ -205,13 +205,13 @@ $$
 
 $$
 \begin{aligned}
-c\delta t_G &= c\delta t + b_G \\
-c\delta t_E &= c\delta t + b_E \\
-c\delta t_C &= c\delta t + b_C
+c\delta t_G &= c\delta t, \\
+c\delta t_E &= c\delta t + \mathrm{ISB}_E, \\
+c\delta t_C &= c\delta t + \mathrm{ISB}_C.
 \end{aligned}
 $$
 
-其中 $c\delta t$ 是公共接收机钟差， $b_E$、 $b_C$ 是相对 GPS 的系统间偏差 ISB。ISB 通常慢变，过程噪声远小于公共钟差。
+其中 $c\delta t$ 是以 GPS 为参考的公共接收机钟差， $\mathrm{ISB}_E$、 $\mathrm{ISB}_C$ 是相对 GPS 的系统间偏差。ISB 通常慢变，过程噪声远小于公共钟差。
 
 写成线性变换：
 
@@ -333,6 +333,7 @@ $$
 
 1. **相关系数越界**  
    想表达强相关，写成
+
    $$
    Q=\sigma^2
    \begin{bmatrix}
@@ -340,10 +341,12 @@ $$
    \rho & 1
    \end{bmatrix}
    $$
-   却让 $|\rho|>1$。特征值出现负数， $Q\nsucceq 0$。
+
+   却让 $\lvert\rho\rvert>1$。特征值出现负数， $Q\not\succeq 0$。
 
 2. **只抄交叉项，不改对角线**  
    从 $T Q_y T^T$ 里“记得要加互相关”，却把对角线仍写成很小的 ISB 噪声，交叉项却用很大的 $q_{\delta t}$。例如
+
    $$
    Q=
    \begin{bmatrix}
@@ -351,6 +354,7 @@ $$
    10 & 0.01
    \end{bmatrix}
    $$
+
    行列式为负，立刻非 PSD。
 
 3. **离散化后再手工拼块**  
@@ -590,7 +594,7 @@ Q_{\mathrm{bad}}=
 0.01 & 10 \\
 10 & 0.01
 \end{bmatrix}
-\nsucceq 0
+\not\succeq 0
 $$
 
 真正关心的不是单个钟差的边际方差，而是它们**相减后剩多少过程噪声**。设 $\beta=b_E-b_G$，则
@@ -613,30 +617,10 @@ $$
 | 单块离散化 | 对 $h=0.2,1,5,10$ s 重算 $F,Q$，检查对称性、PSD 与单位；核对 $h^3/h^2/h$ 系数 | 把连续谱密度与逐区间随机常量混用，或时间缩放错 |
 | 参数化等价 | 对同一 $y,P_y,F_y,Q_y,H_y$，通过 $T$ 计算 $x$ 空间预测与测量；比对均值、协方差和创新 | 只变换 $Q$，没有一致变换 $F,P,H$ |
 | ISB 差分方差 | 使用 $d=[-1,1]^T$，对两钟检验 $d^TQd=q_{\rm ISB}$；删除互相关项作负例 | 公共钟误差被错误地计入差分偏差 |
-| 非 PSD 故障注入 | 给交叉项设置 $|c|>\sqrt{ab}$，检查初始化/预测阶段能否报出源头 | 数值实现默默容忍不合法协方差 |
+| 非 PSD 故障注入 | 给交叉项设置 $\lvert c\rvert>\sqrt{ab}$，检查初始化/预测阶段能否报出源头 | 数值实现默默容忍不合法协方差 |
 | 观测一致性 | 用独立数据评估创新、NIS/NEES、位置误差与 ISB 漂移；分别报告各系统卫星可见性 | 数学合法但过程噪声强度或硬件相关假设有误 |
 
-一个极小的可执行矩阵检查示例（两钟差，方差单位统一为 $\mathrm m^2$）：
-
-```python
-import numpy as np
-
-q_common, q_isb = 10.0, 0.01
-T = np.array([[1., 0.], [1., 1.]])
-Q_source = np.diag([q_common, q_isb])
-Q_correct = T @ Q_source @ T.T
-Q_independent = np.diag([10., 10.01])
-Q_invalid = np.array([[0.01, 10.], [10., 0.01]])
-diff = np.array([-1., 1.])
-
-assert np.allclose(Q_correct, Q_correct.T)
-assert np.linalg.eigvalsh(Q_correct).min() >= -1e-12
-assert np.isclose(diff @ Q_correct @ diff, q_isb)
-assert np.isclose(diff @ Q_independent @ diff, 20.01)
-assert np.linalg.eigvalsh(Q_invalid).min() < 0
-```
-
-这只验证协方差构造的局部代数性质；不替代不同晶振、硬件温度、失锁/重捕获、系统切换和长时运行的实测。若参考星座或状态基准发生变化，回归须覆盖状态及协方差的同步重映射。
+上述回归首先验证协方差构造的局部代数性质；不替代不同晶振、硬件温度、失锁/重捕获、系统切换和长时运行的实测。若参考星座或状态基准发生变化，回归须覆盖状态及协方差的同步重映射。
 
 ## 8. 小结
 
