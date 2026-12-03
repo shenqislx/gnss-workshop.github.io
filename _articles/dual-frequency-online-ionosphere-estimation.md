@@ -5,7 +5,7 @@ date: 2026-12-03
 category: "GNSS 定位算法"
 author: "Andy"
 summary: "从双频伪距 Geometry-Free 组合出发，分析接收机频间偏差的可观测性、逐星 CV 滤波和星间鲁棒统计，并讨论电离层改正初始化、双频退化及 SPP Kalman Filter 的统计一致性。"
-published: false
+published: true
 ---
 
 双频 GNSS 接收机可以利用电离层一阶延迟的频率色散特性消除大部分电离层误差。但直接构造 Ionosphere-Free（IF）伪距会放大码观测噪声，对于主要依赖伪距的低成本接收机，尤其是在低信噪比和城市环境下，未必总能获得更好的定位结果。
