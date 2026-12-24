@@ -18,10 +18,10 @@
           displayMath: [['$$', '$$'], ['\\[', '\\]']],
           processEscapes: true,
           processEnvironments: true,
-          packages: ['base', 'ams', 'noerrors', 'noundefined']
+          packages: ['base', 'ams', 'boldsymbol', 'noerrors', 'noundefined']
         },
         loader: {
-          load: ['[tex]/noerrors', '[tex]/noundefined']
+          load: ['[tex]/boldsymbol', '[tex]/noerrors', '[tex]/noundefined']
         },
         svg: {
           fontCache: 'global'
@@ -87,6 +87,18 @@
         }
       });
     </script>
+    <style>
+      .article-body, .article-prose { min-width: 0; }
+      .article-prose { overflow-wrap: anywhere; }
+      .article-prose .math-display { min-width: 0; max-width: 100%; overflow-x: auto; }
+      .article-prose mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
+      @media (max-width: 1100px) {
+        .article-body { grid-template-columns: minmax(0, 1fr); }
+      }
+      @media (max-width: 700px) {
+        .article-prose table { display: block; max-width: 100%; overflow-x: auto; }
+      }
+    </style>
 </head>
 <body>
     {% assign related_articles = site.articles | where: "category", page.category | sort: "date" | reverse %}
